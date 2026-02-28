@@ -63,7 +63,7 @@ public class ValidationMethodAnalyzer : DiagnosticAnalyzer
         (MethodInspectionResult, Location) findResult = InspectValidateMethod(namedTypeSymbol, ulType);
 
         MethodInspectionResult methodInspectionResult = findResult.Item1;
-        
+
         if (methodInspectionResult == MethodInspectionResult.Pristine)
         {
             return;
@@ -123,29 +123,27 @@ public class ValidationMethodAnalyzer : DiagnosticAnalyzer
         return false;
     }
 
-    private static bool IsVogenRuleType(INamedTypeSymbol type, INamedTypeSymbol underlyingType)
-    {
-        return type is { IsGenericType: true, MetadataName: "IVogenRule`1" }
-            && type.ContainingNamespace?.ToDisplayString() == "Vogen"
-            && type.TypeArguments.Length == 1
-            && SymbolEqualityComparer.Default.Equals(type.TypeArguments[0], underlyingType);
-    }
+    private static bool IsVogenRuleType(INamedTypeSymbol type, INamedTypeSymbol underlyingType) =>
+        type is { IsGenericType: true, MetadataName: "IVogenRule`1" }
+        && type.ContainingNamespace?.ToDisplayString() == "Vogen"
+        && type.TypeArguments.Length == 1
+        && SymbolEqualityComparer.Default.Equals(type.TypeArguments[0], underlyingType);
 
     private static INamedTypeSymbol? TryResolveUnderlyingType(INamedTypeSymbol namedTypeSymbol, SymbolAnalysisContext context)
     {
         INamedTypeSymbol voSymbolInformation = namedTypeSymbol;
 
         var attrs = VoFilter.TryGetValueObjectAttributes(voSymbolInformation).ToImmutableArray();
-            
+
         if (attrs.Length != 1)
         {
             return null;
         }
 
         VogenConfigurationBuildResult buildResult = BuildConfigurationFromAttributes.TryBuildFromValueObjectAttribute(attrs[0]);
-            
+
         VogenConfiguration? vogenConfig = buildResult.ResultingConfiguration;
-            
+
         if (vogenConfig is null)
         {
             return null;
@@ -158,15 +156,15 @@ public class ValidationMethodAnalyzer : DiagnosticAnalyzer
 
         INamedTypeSymbol? ulType = vogenConfig.UnderlyingType;
 
-        return ulType ?? 
-               TryGetFromGlobalAttribute(context.Compilation) ?? 
+        return ulType ??
+               TryGetFromGlobalAttribute(context.Compilation) ??
                context.Compilation.GetSpecialType(SpecialType.System_Int32);
     }
 
     private static INamedTypeSymbol? TryGetFromGlobalAttribute(Compilation compilation)
     {
         var v = ManageAttributes.GetDefaultConfigFromGlobalAttribute(compilation);
-            
+
         return v.ResultingConfiguration?.UnderlyingType;
     }
 
@@ -198,7 +196,7 @@ public class ValidationMethodAnalyzer : DiagnosticAnalyzer
     }
 
     private static bool IsMethodStatic(IMethodSymbol mds) => mds.IsStatic;
-    
+
     private static bool DoesMethodTakeCorrectInputType(IMethodSymbol mds, ISymbol? primitiveType)
     {
         if (mds.Parameters.Length != 1) return true;

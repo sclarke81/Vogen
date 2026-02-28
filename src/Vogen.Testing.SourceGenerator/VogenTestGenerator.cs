@@ -147,22 +147,19 @@ public class VogenTestGenerator : IIncrementalGenerator
                 if (IsVogenRuleType(fieldType, underlyingType))
                     return true;
 
-                foreach (var iface in fieldType.AllInterfaces)
+                if (fieldType.AllInterfaces.Any(iface => IsVogenRuleType(iface, underlyingType)))
                 {
-                    if (IsVogenRuleType(iface, underlyingType))
-                        return true;
+                    return true;
                 }
             }
 
             return false;
         }
 
-        private static bool IsVogenRuleType(INamedTypeSymbol type, INamedTypeSymbol underlyingType)
-        {
-            return type is { IsGenericType: true, MetadataName: "IVogenRule`1" }
-                && type.ContainingNamespace?.ToDisplayString() == "Vogen"
-                && type.TypeArguments.Length == 1
-                && SymbolEqualityComparer.Default.Equals(type.TypeArguments[0], underlyingType);
-        }
+        private static bool IsVogenRuleType(INamedTypeSymbol type, INamedTypeSymbol underlyingType) =>
+            type is { IsGenericType: true, MetadataName: "IVogenRule`1" }
+            && type.ContainingNamespace?.ToDisplayString() == "Vogen"
+            && type.TypeArguments.Length == 1
+            && SymbolEqualityComparer.Default.Equals(type.TypeArguments[0], underlyingType);
     }
 }

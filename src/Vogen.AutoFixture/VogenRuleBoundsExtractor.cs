@@ -73,7 +73,7 @@ public static class VogenRuleBoundsExtractor
         long v => v + 1L,
         short v => (short)(v + 1),
         byte v => (byte)(v + 1),
-        _ => threshold
+        _ => threshold,
     };
 
     /// <summary>
@@ -85,7 +85,7 @@ public static class VogenRuleBoundsExtractor
         long v => v - 1L,
         short v => (short)(v - 1),
         byte v => (byte)(v - 1),
-        _ => threshold
+        _ => threshold,
     };
 
     private static object? GetDefaultMin<T>()

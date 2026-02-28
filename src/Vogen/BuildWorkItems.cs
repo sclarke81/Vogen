@@ -22,7 +22,7 @@ internal static class BuildWorkItems
         Compilation compilation)
     {
         TypeDeclarationSyntax voTypeSyntax = target.VoSyntaxInformation;
-        
+
         bool showNullAnnotations = ShouldShowNullAnnotations(compilation, target);
 
         INamedTypeSymbol voSymbolInformation = target.VoSymbolInformation;
@@ -36,13 +36,13 @@ internal static class BuildWorkItems
             context.ReportDiagnostic(DiagnosticsCatalogue.DuplicateTypesFound(voTypeSyntax.GetLocation(), voSymbolInformation.Name));
             return null;
         }
-        
+
         if (!voTypeSyntax.Modifiers.Any(SyntaxKind.PartialKeyword))
         {
             context.ReportDiagnostic(DiagnosticsCatalogue.TypeShouldBePartial(voTypeSyntax.GetLocation(), voSymbolInformation.Name));
             return null;
         }
-        
+
         if (voSymbolInformation.IsAbstract)
         {
             context.ReportDiagnostic(DiagnosticsCatalogue.TypeCannotBeAbstract(voSymbolInformation));
@@ -64,7 +64,7 @@ internal static class BuildWorkItems
         }
 
         VogenConfiguration? localConfig = localBuildResult.ResultingConfiguration;
-        
+
         if (localConfig is null)
         {
             return null;
@@ -89,7 +89,7 @@ internal static class BuildWorkItems
         }
 
         INamedTypeSymbol underlyingType = config.UnderlyingType;
-        
+
         IEnumerable<InstanceProperties> instanceProperties =
             TryBuildInstanceProperties(allAttributes, voSymbolInformation, context, underlyingType, vogenKnownSymbols).ToList();
 
@@ -151,18 +151,18 @@ internal static class BuildWorkItems
             LanguageVersion = languageVersion,
             InstanceProperties = instanceProperties.ToList(),
             TypeToAugment = voTypeSyntax,
-            
+
             IsTheUnderlyingAValueType = isTheUnderlyingAValueType,
             IsTheWrapperAValueType = isWrapperAValueType,
-            
+
             ParsingInformation = BuildParsingInformation(underlyingType, vogenKnownSymbols),
             //FormattableInformation = BuildFormattableInformation(underlyingType, vogenKnownSymbols),
             ToStringInformation = BuildToStringInformation(underlyingType),
             Config = config,
-            
+
             UserProvidedOverloads = userProvidedOverloads,
             UserProvidedPartials = userProvidedPartials,
-            
+
             UnderlyingType = underlyingType,
             ValidateMethod = validateMethod,
             HasVogenRuleField = hasVogenRuleField,
@@ -172,7 +172,7 @@ internal static class BuildWorkItems
             IsSealed = voSymbolInformation.IsSealed,
             AccessibilityKeyword = voSymbolInformation.IsInternal() ? "internal" : "public",
             DefaultValidationExceptionSymbol = vogenKnownSymbols.ValueObjectValidationException,
-            
+
             WrapperType = voSymbolInformation,
         };
     }
@@ -185,7 +185,7 @@ internal static class BuildWorkItems
 
         var explicitToPrimitive = config.ToPrimitiveCasting == CastOperator.Explicit || sag.HasFlag(StaticAbstractsGeneration.ExplicitCastToPrimitive);
         var implicitToPrimitive = config.ToPrimitiveCasting == CastOperator.Implicit || sag.HasFlag(StaticAbstractsGeneration.ImplicitCastToPrimitive);
-        
+
         return (explicitFromPrimitive && implicitFromPrimitive) || (explicitToPrimitive && implicitToPrimitive);
     }
 
@@ -193,7 +193,7 @@ internal static class BuildWorkItems
     {
         SemanticModel sm = compilation.GetSemanticModel(target.VoSyntaxInformation.SyntaxTree);
         NullableContext nullableContext = sm.GetNullableContext(target.VoSyntaxInformation.GetLocation().SourceSpan.Start);
-        
+
         if (nullableContext.HasFlag(NullableContext.AnnotationsContextInherited))
         {
             return (compilation.Options as CSharpCompilationOptions)!.NullableContextOptions.HasFlag(NullableContextOptions.Enable);
@@ -212,11 +212,11 @@ internal static class BuildWorkItems
             UnderlyingDerivesFromISpanParsable = DoesPubliclyImplementGenericInterface(underlyingType, vogenKnownSymbols.ISpanParsableOfT),
             UnderlyingDerivesFromIParsable = DoesPubliclyImplementGenericInterface(underlyingType, vogenKnownSymbols.IParsableOfT),
             UnderlyingDerivesFromIUtf8SpanParsable = DoesPubliclyImplementGenericInterface(underlyingType, vogenKnownSymbols.IUtf8SpanParsableOfT),
-            
+
             TryParseMethodsOnThePrimitive = MethodDiscovery.FindTryParseMethodsOnThePrimitive(underlyingType).ToList(),
             ParseMethodsOnThePrimitive = MethodDiscovery.FindParseMethodsOnThePrimitive(underlyingType).ToList(),
         };
-        
+
         return parsingInformation;
     }
 
@@ -226,10 +226,10 @@ internal static class BuildWorkItems
         ToStringInformation info = new()
         {
             ToStringMethodsOnThePrimitive = MethodDiscovery.FindToStringMethodsOnThePrimitive(underlyingType).ToList(),
-            
+
             UnderlyingTypeHasADefaultToStringMethod = underlyingType.GetMembers().OfType<IMethodSymbol>().Any(m => m is { Name: "ToString", Parameters.Length: 0 })
         };
-        
+
         return info;
     }
 
@@ -247,12 +247,12 @@ internal static class BuildWorkItems
         {
             // only report on implementations withing the value object itself, and not any derived methods.
             var voSymbol = target.VoSymbolInformation;
-            
+
             if (!SymbolEqualityComparer.Default.Equals(info.ContainingType, voSymbol))
             {
                 continue;
             }
-            
+
             if(voSymbol.IsRecordClass() && !info.IsSealed)
             {
                 context.ReportDiagnostic(
@@ -324,10 +324,10 @@ internal static class BuildWorkItems
 
 
     private static bool TryHandleNormalizeMethod(
-        string? methodName, 
+        string? methodName,
         MethodDeclarationSyntax mds,
-        SourceProductionContext context, 
-        VogenConfiguration config, 
+        SourceProductionContext context,
+        VogenConfiguration config,
         VoTarget target)
     {
         if (StringComparer.OrdinalIgnoreCase.Compare(methodName, "normalizeinput") != 0)
@@ -385,7 +385,7 @@ internal static class BuildWorkItems
         {
             return false;
         }
-        
+
         if(method.ReturnType is INamedTypeSymbol s && s.EscapedFullName() != "Vogen.Validation")
         {
             context.ReportDiagnostic(DiagnosticsCatalogue.ValidationMustReturnValidationType(mds));
@@ -431,13 +431,11 @@ internal static class BuildWorkItems
         return false;
     }
 
-    private static bool IsVogenRuleType(INamedTypeSymbol type, INamedTypeSymbol underlyingType)
-    {
-        return type is { IsGenericType: true, MetadataName: "IVogenRule`1" }
-            && type.ContainingNamespace?.ToDisplayString() == "Vogen"
-            && type.TypeArguments.Length == 1
-            && SymbolEqualityComparer.Default.Equals(type.TypeArguments[0], underlyingType);
-    }
+    private static bool IsVogenRuleType(INamedTypeSymbol type, INamedTypeSymbol underlyingType) =>
+        type is { IsGenericType: true, MetadataName: "IVogenRule`1" }
+        && type.ContainingNamespace?.ToDisplayString() == "Vogen"
+        && type.TypeArguments.Length == 1
+        && SymbolEqualityComparer.Default.Equals(type.TypeArguments[0], underlyingType);
 
     private static IEnumerable<InstanceProperties> TryBuildInstanceProperties(
         ImmutableArray<AttributeData> attributes,
@@ -450,7 +448,7 @@ internal static class BuildWorkItems
             attributes.Where(a => a.AttributeClass?.EscapedFullName() is "Vogen.InstanceAttribute");
 
         var props = BuildInstanceProperties.Build(matchingAttributes, context, voClass, underlyingType, knownSymbols);
-        
+
         return props.Where(a => a is not null)!;
     }
 }

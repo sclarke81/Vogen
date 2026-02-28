@@ -132,28 +132,27 @@ public class VogenSpecimenBuilderTests
     [Fact]
     public void BoundsExtractor_ReturnsFalseForNoKnownBounds()
     {
-        // A custom rule with no recognisable bounds
         var rule = new CustomRule();
 
-        var success = VogenRuleBoundsExtractor.TryExtractBounds<int>(rule, out _, out _);
+        var success = VogenRuleBoundsExtractor.TryExtractBounds(rule, out _, out _);
 
         success.Should().BeFalse();
     }
 
     // Simple test doubles (not real Vogen VOs, but structural equivalents for testing the builder)
-    public class FakeVo
+    private class FakeVo
     {
         public int Value { get; }
         public FakeVo(int value) => Value = value;
     }
 
-    public class FakeDecimalVo
+    private class FakeDecimalVo
     {
         public decimal Value { get; }
         public FakeDecimalVo(decimal value) => Value = value;
     }
 
-    public class FakeOrder
+    private class FakeOrder
     {
         public FakeVo Id { get; set; } = null!;
         public string Name { get; set; } = null!;

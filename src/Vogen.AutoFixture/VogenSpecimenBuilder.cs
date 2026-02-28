@@ -47,7 +47,7 @@ public class VogenSpecimenBuilder<TVo, TPrimitive> : ISpecimenBuilder
 
         try
         {
-            return _factoryMethod((TPrimitive)primitiveValue!);
+            return _factoryMethod((TPrimitive)primitiveValue);
         }
         catch (ValueObjectValidationException)
         {
@@ -58,7 +58,7 @@ public class VogenSpecimenBuilder<TVo, TPrimitive> : ISpecimenBuilder
     private object ResolveConstrainedPrimitive(ISpecimenContext context)
     {
         // Try to extract numeric bounds from the rule for RangedNumberRequest
-        if (VogenRuleBoundsExtractor.TryExtractBounds<TPrimitive>(_rule!, out var min, out var max))
+        if (VogenRuleBoundsExtractor.TryExtractBounds(_rule!, out var min, out var max))
         {
             return context.Resolve(new RangedNumberRequest(typeof(TPrimitive), min!, max!));
         }
