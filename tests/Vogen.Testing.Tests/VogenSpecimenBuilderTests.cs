@@ -219,6 +219,62 @@ public class VogenSpecimenBuilderTests
         rule.Validate(Guid.NewGuid()).Should().Be(Validation.Ok);
         rule.Validate(Guid.Empty).Should().NotBe(Validation.Ok);
     }
+
+    [Fact]
+    public void Create_WithStringMinMaxLengthRule_ProducesValidString()
+    {
+        var rule = StringRules.NotEmpty().And.MinLength(5).And.MaxLength(20);
+        var builder = new VogenSpecimenBuilder<FakeStringVo, string>(v => new FakeStringVo(v), rule);
+        var context = new SpecimenContext(new Fixture());
+
+        for (int i = 0; i < 20; i++)
+        {
+            var result = builder.Create(typeof(FakeStringVo), context);
+
+            result.Should().BeOfType<FakeStringVo>();
+            var value = ((FakeStringVo)result!).Value;
+            value.Should().NotBeNullOrEmpty();
+            value.Length.Should().BeGreaterThanOrEqualTo(5).And.BeLessThanOrEqualTo(20);
+        }
+    }
+
+    [Fact]
+    public void Create_WithStringPatternRule_ProducesMatchingString()
+    {
+        var rule = StringRules.Matches(@"^\d{3}-\d{4}$");
+        var builder = new VogenSpecimenBuilder<FakeStringVo, string>(v => new FakeStringVo(v), rule);
+        var context = new SpecimenContext(new Fixture());
+
+        var result = builder.Create(typeof(FakeStringVo), context);
+
+        result.Should().BeOfType<FakeStringVo>();
+        var value = ((FakeStringVo)result!).Value;
+        value.Should().MatchRegex(@"^\d{3}-\d{4}$");
+    }
+
+    [Fact]
+    public void StringGenerator_NotEmpty_ProducesNonEmptyString()
+    {
+        var rule = StringRules.NotEmpty();
+        var context = new SpecimenContext(new Fixture());
+
+        var result = VogenStringGenerator.TryGenerate(rule, context);
+
+        result.Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public void StringGenerator_MinLength_ProducesStringOfCorrectLength()
+    {
+        var rule = StringRules.MinLength(10);
+        var context = new SpecimenContext(new Fixture());
+
+        var result = VogenStringGenerator.TryGenerate(rule, context);
+
+        result.Should().NotBeNull();
+        result!.Length.Should().BeGreaterThanOrEqualTo(10);
+    }
+
     // Simple test doubles (not real Vogen VOs, but structural equivalents for testing the builder)
     private class FakeVo
     {
@@ -242,6 +298,12 @@ public class VogenSpecimenBuilderTests
     {
         public DateOnly Value { get; }
         public FakeDateOnlyVo(DateOnly value) => Value = value;
+    }
+
+    private class FakeStringVo
+    {
+        public string Value { get; }
+        public FakeStringVo(string value) => Value = value;
     }
 
     private class FakeOrder

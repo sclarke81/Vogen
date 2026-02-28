@@ -69,6 +69,14 @@ public class VogenSpecimenBuilder<TVo, TPrimitive> : ISpecimenBuilder
                 return rangedResult;
         }
 
+        // Try string-specific generation
+        if (_rule is IVogenRule<string> stringRule)
+        {
+            var stringResult = VogenStringGenerator.TryGenerate(stringRule, context);
+            if (stringResult is not null)
+                return stringResult;
+        }
+
         // Fallback: generate values and validate via retry
         const int maxAttempts = 10;
         for (int i = 0; i < maxAttempts; i++)
