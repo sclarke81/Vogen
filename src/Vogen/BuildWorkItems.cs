@@ -123,6 +123,14 @@ internal static class BuildWorkItems
             }
         }
 
+        bool hasVogenRuleField = HasVogenRuleField(voSymbolInformation, underlyingType);
+
+        if (validateMethod is not null && hasVogenRuleField)
+        {
+            context.ReportDiagnostic(DiagnosticsCatalogue.ValidateMethodAndRuleFieldBothPresent(voSymbolInformation));
+            return null;
+        }
+
         ReportErrorIfVoTypeIsSameAsUnderlyingType(context, voSymbolInformation, config);
 
         ReportErrorIfUnderlyingTypeIsCollection(context, config, voSymbolInformation);
@@ -157,6 +165,7 @@ internal static class BuildWorkItems
             
             UnderlyingType = underlyingType,
             ValidateMethod = validateMethod,
+            HasVogenRuleField = hasVogenRuleField,
             NormalizeInputMethod = normalizeInputMethod,
             FullAliasedNamespace = voSymbolInformation.FullAliasedNamespace(),
             FullUnaliasedNamespace = voSymbolInformation.FullUnalisaedNamespace(),
@@ -396,6 +405,39 @@ internal static class BuildWorkItems
     }
 
     private static bool IsMethodStatic(MethodDeclarationSyntax mds) => mds.DescendantTokens().Any(t => t.IsKind(SyntaxKind.StaticKeyword));
+
+    private static bool HasVogenRuleField(INamedTypeSymbol voSymbol, INamedTypeSymbol underlyingType)
+    {
+        foreach (var member in voSymbol.GetMembers())
+        {
+            if (member is not IFieldSymbol { IsStatic: true, IsReadOnly: true, Name: "Rule" } field)
+                continue;
+
+            if (field.Type is not INamedTypeSymbol fieldType)
+                continue;
+
+            // Check if the field type implements IVogenRule<T> where T matches the underlying type
+            if (IsVogenRuleType(fieldType, underlyingType))
+                return true;
+
+            // Also check interfaces in case the concrete type implements IVogenRule<T>
+            foreach (var iface in fieldType.AllInterfaces)
+            {
+                if (IsVogenRuleType(iface, underlyingType))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsVogenRuleType(INamedTypeSymbol type, INamedTypeSymbol underlyingType)
+    {
+        return type is { IsGenericType: true, MetadataName: "IVogenRule`1" }
+            && type.ContainingNamespace?.ToDisplayString() == "Vogen"
+            && type.TypeArguments.Length == 1
+            && SymbolEqualityComparer.Default.Equals(type.TypeArguments[0], underlyingType);
+    }
 
     private static IEnumerable<InstanceProperties> TryBuildInstanceProperties(
         ImmutableArray<AttributeData> attributes,

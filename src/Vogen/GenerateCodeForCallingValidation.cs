@@ -16,10 +16,12 @@ internal static class GenerateCodeForCallingValidation
 
     public static string CallAndThrowIfRequired(VoWorkItem workItem, string throwingMethod =  "ThrowHelper.ThrowWhenValidationFails")
     {
-        if (workItem.ValidateMethod is not null)
+        string? validationCall = BuildValidationCall(workItem, "value");
+
+        if (validationCall is not null)
         {
             return $$"""
-                     var validation = {{workItem.TypeToAugment.Identifier}}.{{workItem.ValidateMethod.Identifier.Value}}(value);
+                     var validation = {{validationCall}};
                      if (validation != global::Vogen.Validation.Ok)
                      {
                          {{throwingMethod}}(validation);
@@ -33,9 +35,11 @@ internal static class GenerateCodeForCallingValidation
 
     public static string CallAndReturnFalseIfNeeded(VoWorkItem workItem)
     {
-        if (workItem.ValidateMethod is not null)
+        string? validationCall = BuildValidationCall(workItem, "value");
+
+        if (validationCall is not null)
         {
-            return @$"var validation = {workItem.TypeToAugment.Identifier}.{workItem.ValidateMethod.Identifier.Value}(value);
+            return @$"var validation = {validationCall};
             if (validation != global::Vogen.Validation.Ok)
             {{
                 vo = default!;
@@ -49,9 +53,11 @@ internal static class GenerateCodeForCallingValidation
 
     public static string CallAndReturnValueObjectOrErrorIfNeeded(SyntaxToken className, VoWorkItem workItem)
     {
-        if (workItem.ValidateMethod is not null)
+        string? validationCall = BuildValidationCall(workItem, "value");
+
+        if (validationCall is not null)
         {
-            return @$"var validation = {workItem.TypeToAugment.Identifier}.{workItem.ValidateMethod.Identifier.Value}(value);
+            return @$"var validation = {validationCall};
             if (validation != global::Vogen.Validation.Ok)
             {{
                 return new global::Vogen.ValueObjectOrError<{className}>(validation);
@@ -60,5 +66,23 @@ internal static class GenerateCodeForCallingValidation
         }
 
         return string.Empty;
+    }
+
+    /// <summary>
+    /// Builds the expression that calls validation. Returns null if no validation is configured.
+    /// </summary>
+    private static string? BuildValidationCall(VoWorkItem workItem, string parameterName)
+    {
+        if (workItem.ValidateMethod is not null)
+        {
+            return $"{workItem.TypeToAugment.Identifier}.{workItem.ValidateMethod.Identifier.Value}({parameterName})";
+        }
+
+        if (workItem.HasVogenRuleField)
+        {
+            return $"{workItem.TypeToAugment.Identifier}.Rule.Validate({parameterName})";
+        }
+
+        return null;
     }
 }

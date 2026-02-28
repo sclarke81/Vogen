@@ -129,6 +129,11 @@ internal static class DiagnosticsCatalogue
         "Types referenced in conversion markers by be value objects",
         "Marker class '{0}' specifies a target value object '{1}', but that is not a value object");
 
+    private static readonly DiagnosticDescriptor _validateMethodAndRuleFieldBothPresent = CreateDescriptor(
+        RuleIdentifiers.ValidateMethodAndRuleFieldBothPresent,
+        "Cannot have both a Validate method and an IVogenRule field",
+        "Type '{0}' has both a Validate method and an IVogenRule<T> Rule field. Use one or the other, not both.");
+
     public static Diagnostic TypeCannotBeNested(INamedTypeSymbol typeModel, INamedTypeSymbol container) => 
         Create(_typeCannotBeNested, typeModel.Locations, typeModel.Name, container.Name);
 
@@ -204,6 +209,9 @@ internal static class DiagnosticsCatalogue
 
     public static Diagnostic TypesReferencedInAConversionMarkerMustBeaValueObjects(INamedTypeSymbol markerClassSymbol, INamedTypeSymbol voSymbol) => 
         Create(_typesReferencedInAConversionMarkerMustBeaValueObjects, voSymbol.Locations, markerClassSymbol.Name, voSymbol.Name);
+
+    public static Diagnostic ValidateMethodAndRuleFieldBothPresent(INamedTypeSymbol voSymbol) =>
+        Create(_validateMethodAndRuleFieldBothPresent, voSymbol.Locations, voSymbol.Name);
 
     private static DiagnosticDescriptor CreateDescriptor(string code, string title, string messageFormat, DiagnosticSeverity severity = DiagnosticSeverity.Error)
     {

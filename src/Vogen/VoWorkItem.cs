@@ -19,6 +19,8 @@ public class VoWorkItem
     
     public MethodDeclarationSyntax? ValidateMethod { get; init; }
 
+    public bool HasVogenRuleField { get; init; }
+
     public INamedTypeSymbol UnderlyingType
     {
         get => _underlyingType;

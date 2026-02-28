@@ -69,6 +69,13 @@ public class ValidationMethodAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        // If the only issue is that the Validate method is missing, check for an IVogenRule<T> field.
+        // If one exists, rule-based validation is being used and no diagnostic is needed.
+        if (methodInspectionResult == MethodInspectionResult.Missing && HasVogenRuleField(namedTypeSymbol, ulType))
+        {
+            return;
+        }
+
         Dictionary<string, string?> properties = new()
         {
             { "PrimitiveType", ulType.ToString()},
@@ -91,6 +98,37 @@ public class ValidationMethodAnalyzer : DiagnosticAnalyzer
 
             context.ReportDiagnostic(diagnostic);
         }
+    }
+
+    private static bool HasVogenRuleField(INamedTypeSymbol voSymbol, INamedTypeSymbol underlyingType)
+    {
+        foreach (var member in voSymbol.GetMembers())
+        {
+            if (member is not IFieldSymbol { IsStatic: true, IsReadOnly: true, Name: "Rule" } field)
+                continue;
+
+            if (field.Type is not INamedTypeSymbol fieldType)
+                continue;
+
+            if (IsVogenRuleType(fieldType, underlyingType))
+                return true;
+
+            foreach (var iface in fieldType.AllInterfaces)
+            {
+                if (IsVogenRuleType(iface, underlyingType))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsVogenRuleType(INamedTypeSymbol type, INamedTypeSymbol underlyingType)
+    {
+        return type is { IsGenericType: true, MetadataName: "IVogenRule`1" }
+            && type.ContainingNamespace?.ToDisplayString() == "Vogen"
+            && type.TypeArguments.Length == 1
+            && SymbolEqualityComparer.Default.Equals(type.TypeArguments[0], underlyingType);
     }
 
     private static INamedTypeSymbol? TryResolveUnderlyingType(INamedTypeSymbol namedTypeSymbol, SymbolAnalysisContext context)

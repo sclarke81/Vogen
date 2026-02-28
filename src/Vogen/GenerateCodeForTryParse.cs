@@ -153,10 +153,22 @@ public static class GenerateCodeForTryParse
     private static string GenerateCallToValidationIfNeeded(VoWorkItem workItem, string parameterName)
     {
         string bangForWrapper = workItem.Nullable.BangForWrapper;
+
+        string? validationExpression = null;
+
         if (workItem.ValidateMethod is not null)
         {
+            validationExpression = $"{workItem.TypeToAugment.Identifier}.{workItem.ValidateMethod.Identifier.Value}({parameterName})";
+        }
+        else if (workItem.HasVogenRuleField)
+        {
+            validationExpression = $"{workItem.TypeToAugment.Identifier}.Rule.Validate({parameterName})";
+        }
+
+        if (validationExpression is not null)
+        {
             return $$"""
-                     var validation = {{workItem.TypeToAugment.Identifier}}.{{workItem.ValidateMethod.Identifier.Value}}({{parameterName}});
+                     var validation = {{validationExpression}};
                      if (validation != global::Vogen.Validation.Ok)
                      {
                          result = default{{bangForWrapper}};
