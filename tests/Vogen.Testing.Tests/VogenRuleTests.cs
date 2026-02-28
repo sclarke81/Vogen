@@ -89,7 +89,7 @@ public class VogenRuleTests
     [Fact]
     public void CompositeRule_AndChain_ValidatesCorrectly()
     {
-        var rule = VogenRule.GreaterThan(0).AndLessThan(120);
+        var rule = VogenRule.GreaterThan(0).And.LessThan(120);
 
         rule.Validate(50).Should().Be(Validation.Ok);
         rule.Validate(0).Should().NotBe(Validation.Ok);
@@ -101,7 +101,7 @@ public class VogenRuleTests
     [Fact]
     public void CompositeRule_OrChain_ValidatesCorrectly()
     {
-        var rule = VogenRule.LessThan(10).Or(VogenRule.GreaterThan(100));
+        var rule = VogenRule.LessThan(10).Or.GreaterThan(100);
 
         rule.Validate(5).Should().Be(Validation.Ok);
         rule.Validate(150).Should().Be(Validation.Ok);
@@ -111,7 +111,7 @@ public class VogenRuleTests
     [Fact]
     public void DecimalRule_WorksWithNonAttributeTypes()
     {
-        var rule = VogenRule.GreaterThan(0.0m).AndLessThan(999.99m);
+        var rule = VogenRule.GreaterThan(0.0m).And.LessThan(999.99m);
 
         rule.Validate(100.50m).Should().Be(Validation.Ok);
         rule.Validate(0m).Should().NotBe(Validation.Ok);
@@ -123,7 +123,7 @@ public class VogenRuleTests
     {
         var minDate = new DateTime(2000, 1, 1);
         var maxDate = new DateTime(2030, 12, 31);
-        var rule = VogenRule.GreaterThanOrEqual(minDate).AndLessThanOrEqual(maxDate);
+        var rule = VogenRule.GreaterThanOrEqual(minDate).And.LessThanOrEqual(maxDate);
 
         rule.Validate(new DateTime(2025, 6, 15)).Should().Be(Validation.Ok);
         rule.Validate(new DateTime(1999, 12, 31)).Should().NotBe(Validation.Ok);

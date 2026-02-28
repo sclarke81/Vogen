@@ -7,23 +7,55 @@ public static class VogenRuleExtensions
     extension<T>(IVogenRule<T> left)
     {
         /// <summary>
-        /// Combines two rules with a logical AND.
+        /// Chains this rule with another using a logical AND.
         /// </summary>
-        public IVogenRule<T> And(IVogenRule<T> right) => new AndRule<T>(left, right);
+        public VogenRuleAndConnector<T> And => new(left);
 
         /// <summary>
-        /// Combines two rules with a logical OR.
+        /// Chains this rule with another using a logical OR.
         /// </summary>
-        public IVogenRule<T> Or(IVogenRule<T> right) => new OrRule<T>(left, right);
+        public VogenRuleOrConnector<T> Or => new(left);
     }
 
-    extension<T>(IVogenRule<T> left) where T : IComparable<T>
+    extension<T>(VogenRuleAndConnector<T> connector) where T : IComparable<T>
     {
-        public IVogenRule<T> AndLessThan(T threshold) => left.And(VogenRule.LessThan(threshold));
-        public IVogenRule<T> AndLessThanOrEqual(T threshold) => left.And(VogenRule.LessThanOrEqual(threshold));
-        public IVogenRule<T> AndGreaterThan(T threshold) => left.And(VogenRule.GreaterThan(threshold));
-        public IVogenRule<T> AndGreaterThanOrEqual(T threshold) => left.And(VogenRule.GreaterThanOrEqual(threshold));
+        public IVogenRule<T> GreaterThan(T threshold) => connector.Matching(VogenRule.GreaterThan(threshold));
+        public IVogenRule<T> LessThan(T threshold) => connector.Matching(VogenRule.LessThan(threshold));
+        public IVogenRule<T> GreaterThanOrEqual(T threshold) => connector.Matching(VogenRule.GreaterThanOrEqual(threshold));
+        public IVogenRule<T> LessThanOrEqual(T threshold) => connector.Matching(VogenRule.LessThanOrEqual(threshold));
     }
+
+    extension<T>(VogenRuleOrConnector<T> connector) where T : IComparable<T>
+    {
+        public IVogenRule<T> GreaterThan(T threshold) => connector.Matching(VogenRule.GreaterThan(threshold));
+        public IVogenRule<T> LessThan(T threshold) => connector.Matching(VogenRule.LessThan(threshold));
+        public IVogenRule<T> GreaterThanOrEqual(T threshold) => connector.Matching(VogenRule.GreaterThanOrEqual(threshold));
+        public IVogenRule<T> LessThanOrEqual(T threshold) => connector.Matching(VogenRule.LessThanOrEqual(threshold));
+    }
+}
+
+public readonly struct VogenRuleAndConnector<T>
+{
+    private readonly IVogenRule<T> _left;
+
+    public VogenRuleAndConnector(IVogenRule<T> left) => _left = left;
+
+    /// <summary>
+    /// Combines with an arbitrary rule using logical AND.
+    /// </summary>
+    public IVogenRule<T> Matching(IVogenRule<T> right) => new AndRule<T>(_left, right);
+}
+
+public readonly struct VogenRuleOrConnector<T>
+{
+    private readonly IVogenRule<T> _left;
+
+    public VogenRuleOrConnector(IVogenRule<T> left) => _left = left;
+
+    /// <summary>
+    /// Combines with an arbitrary rule using logical OR.
+    /// </summary>
+    public IVogenRule<T> Matching(IVogenRule<T> right) => new OrRule<T>(_left, right);
 }
 
 public sealed class AndRule<T> : IVogenRule<T>
