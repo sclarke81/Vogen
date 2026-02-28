@@ -65,6 +65,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Vogen.Testing.SourceGenerat
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Vogen.AutoFixture", "src\Vogen.AutoFixture\Vogen.AutoFixture.csproj", "{2D73D533-3C02-47AE-82F4-F0C5CA622061}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Vogen.Testing.Tests", "tests\Vogen.Testing.Tests\Vogen.Testing.Tests.csproj", "{3CE79B2A-3FD7-4503-85F8-B691E967931A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -115,6 +117,10 @@ Global
 		{2D73D533-3C02-47AE-82F4-F0C5CA622061}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2D73D533-3C02-47AE-82F4-F0C5CA622061}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2D73D533-3C02-47AE-82F4-F0C5CA622061}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3CE79B2A-3FD7-4503-85F8-B691E967931A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3CE79B2A-3FD7-4503-85F8-B691E967931A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3CE79B2A-3FD7-4503-85F8-B691E967931A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3CE79B2A-3FD7-4503-85F8-B691E967931A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -133,6 +139,7 @@ Global
 		{D1256A9E-6749-406C-BE36-9EEE8C47F6C1} = {57174048-09D4-46A6-932C-8F90F2B603D0}
 		{4A5E706F-97CB-4455-8FEB-5AEC8F79CFD0} = {57174048-09D4-46A6-932C-8F90F2B603D0}
 		{2D73D533-3C02-47AE-82F4-F0C5CA622061} = {57174048-09D4-46A6-932C-8F90F2B603D0}
+		{3CE79B2A-3FD7-4503-85F8-B691E967931A} = {9955BB98-6ACF-4EC8-AE59-1B8DDCCBDCC6}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {E4D5DD02-533B-4333-9CF9-ACD294C7F2EE}
