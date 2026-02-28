@@ -2,7 +2,6 @@
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Vogen.Diagnostics;
 // ReSharper disable NullableWarningSuppressionIsUsed
 
@@ -107,7 +106,7 @@ namespace Vogen
             }
 
             var r = InstanceGeneration.TryBuildInstanceValueAsText(
-                (string)nameConstant.Value!, 
+                (string)nameConstant.Value!,
                 valueConstant.Value!, underlyingType.EscapedFullName(),
                 knownSymbols);
 
@@ -118,9 +117,9 @@ namespace Vogen
             }
 
             return new InstanceProperties(
-                (string)nameConstant.Value!, 
+                (string)nameConstant.Value!,
                 r.Value,
-                valueConstant.Value!, 
+                valueConstant.Value!,
                 (string) (commentConstant.Value ?? string.Empty));
         }
     }

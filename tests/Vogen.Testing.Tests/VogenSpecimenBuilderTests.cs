@@ -1,4 +1,3 @@
-using System;
 using AutoFixture;
 using AutoFixture.Kernel;
 using FluentAssertions;
@@ -12,14 +11,11 @@ public class VogenSpecimenBuilderTests
     [Fact]
     public void Create_WhenRequestIsMatchingType_ReturnsCreatedVo()
     {
-        // Arrange: a simple factory that wraps an int
         var builder = new VogenSpecimenBuilder<FakeVo, int>(v => new FakeVo(v));
         var context = new SpecimenContext(new Fixture());
 
-        // Act
         var result = builder.Create(typeof(FakeVo), context);
 
-        // Assert
         result.Should().BeOfType<FakeVo>();
         ((FakeVo)result!).Value.Should().NotBe(0); // AutoFixture generates a non-zero int
     }

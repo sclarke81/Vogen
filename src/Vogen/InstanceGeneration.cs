@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Text;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Vogen;
@@ -29,7 +28,7 @@ public static class InstanceGeneration
 
     private static string GenerateInstance(
         InstanceProperties instanceProperties,
-        TypeDeclarationSyntax classDeclarationSyntax, 
+        TypeDeclarationSyntax classDeclarationSyntax,
         string itemFullNamespace)
     {
         var instanceValue = instanceProperties.ValueAsText;
@@ -102,7 +101,7 @@ public static class InstanceGeneration
                     }
                 }
             }
-            
+
             if (knownSymbols.TimeOnly is not null)
             {
 
@@ -178,7 +177,7 @@ public static class InstanceGeneration
             {
                 if(propertyValue is char c)
                     return new(true, FormattableString.Invariant($"'{c}'"));
-                
+
                 return new(true, FormattableString.Invariant($"'{Convert.ToChar(propertyValue, CultureInfo.InvariantCulture)}'"));
             }
 

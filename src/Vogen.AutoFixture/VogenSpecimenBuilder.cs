@@ -16,10 +16,7 @@ public class VogenSpecimenBuilder<TVo, TPrimitive> : ISpecimenBuilder
     /// Initializes a new instance of the <see cref="VogenSpecimenBuilder{TVo, TPrimitive}"/> class.
     /// </summary>
     /// <param name="factoryMethod">A delegate to the Value Object's factory method (usually From).</param>
-    public VogenSpecimenBuilder(Func<TPrimitive, TVo> factoryMethod)
-    {
-        _factoryMethod = factoryMethod ?? throw new ArgumentNullException(nameof(factoryMethod));
-    }
+    public VogenSpecimenBuilder(Func<TPrimitive, TVo> factoryMethod) => _factoryMethod = factoryMethod ?? throw new ArgumentNullException(nameof(factoryMethod));
 
     /// <inheritdoc />
     public object? Create(object request, ISpecimenContext context)
@@ -41,7 +38,7 @@ public class VogenSpecimenBuilder<TVo, TPrimitive> : ISpecimenBuilder
 
         try
         {
-            // Try to create the VO. If validation fails, AutoFixture will naturally catch the exception 
+            // Try to create the VO. If validation fails, AutoFixture will naturally catch the exception
             // if we are using rules, or we can handle it. For Phase 1, we just return the result of From().
             return _factoryMethod((TPrimitive)primitiveValue);
         }

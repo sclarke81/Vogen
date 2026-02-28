@@ -4,27 +4,26 @@ namespace Vogen;
 
 public static class VogenRuleExtensions
 {
-    /// <summary>
-    /// Combines two rules with a logical AND.
-    /// </summary>
-    public static IVogenRule<T> And<T>(this IVogenRule<T> left, IVogenRule<T> right) => new AndRule<T>(left, right);
+    extension<T>(IVogenRule<T> left)
+    {
+        /// <summary>
+        /// Combines two rules with a logical AND.
+        /// </summary>
+        public IVogenRule<T> And(IVogenRule<T> right) => new AndRule<T>(left, right);
 
-    /// <summary>
-    /// Combines two rules with a logical OR.
-    /// </summary>
-    public static IVogenRule<T> Or<T>(this IVogenRule<T> left, IVogenRule<T> right) => new OrRule<T>(left, right);
+        /// <summary>
+        /// Combines two rules with a logical OR.
+        /// </summary>
+        public IVogenRule<T> Or(IVogenRule<T> right) => new OrRule<T>(left, right);
+    }
 
-    public static IVogenRule<T> AndLessThan<T>(this IVogenRule<T> left, T threshold) where T : IComparable<T>
-        => left.And(VogenRule.LessThan(threshold));
-        
-    public static IVogenRule<T> AndLessThanOrEqual<T>(this IVogenRule<T> left, T threshold) where T : IComparable<T>
-        => left.And(VogenRule.LessThanOrEqual(threshold));
-        
-    public static IVogenRule<T> AndGreaterThan<T>(this IVogenRule<T> left, T threshold) where T : IComparable<T>
-        => left.And(VogenRule.GreaterThan(threshold));
-        
-    public static IVogenRule<T> AndGreaterThanOrEqual<T>(this IVogenRule<T> left, T threshold) where T : IComparable<T>
-        => left.And(VogenRule.GreaterThanOrEqual(threshold));
+    extension<T>(IVogenRule<T> left) where T : IComparable<T>
+    {
+        public IVogenRule<T> AndLessThan(T threshold) => left.And(VogenRule.LessThan(threshold));
+        public IVogenRule<T> AndLessThanOrEqual(T threshold) => left.And(VogenRule.LessThanOrEqual(threshold));
+        public IVogenRule<T> AndGreaterThan(T threshold) => left.And(VogenRule.GreaterThan(threshold));
+        public IVogenRule<T> AndGreaterThanOrEqual(T threshold) => left.And(VogenRule.GreaterThanOrEqual(threshold));
+    }
 }
 
 public sealed class AndRule<T> : IVogenRule<T>
@@ -61,10 +60,10 @@ public sealed class OrRule<T> : IVogenRule<T>
     {
         var leftResult = Left.Validate(value);
         if (leftResult == Validation.Ok) return Validation.Ok;
-        
+
         var rightResult = Right.Validate(value);
         if (rightResult == Validation.Ok) return Validation.Ok;
-        
+
         return Validation.Invalid($"{leftResult.ErrorMessage} AND {rightResult.ErrorMessage}");
     }
 }

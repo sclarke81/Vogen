@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -12,12 +11,12 @@ public class VogenTestGenerator : IIncrementalGenerator
 {
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        IncrementalValueProvider<ImmutableArray<VoSymbolInfo>> voSymbols = context.CompilationProvider.Select((compilation, ct) =>
+        IncrementalValueProvider<ImmutableArray<VoSymbolInfo>> voSymbols = context.CompilationProvider.Select((compilation, _) =>
         {
             var valueObjectAttribute = compilation.GetTypeByMetadataName("Vogen.ValueObjectAttribute");
             var valueObjectGenericAttribute = compilation.GetTypeByMetadataName("Vogen.ValueObjectAttribute`1");
-            
-            if (valueObjectAttribute is null && valueObjectGenericAttribute is null) 
+
+            if (valueObjectAttribute is null && valueObjectGenericAttribute is null)
                 return ImmutableArray<VoSymbolInfo>.Empty;
 
             var types = new List<VoSymbolInfo>();
@@ -45,7 +44,7 @@ public class VogenTestGenerator : IIncrementalGenerator
             {
                 var typeName = symbolInfo.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
                 var primitiveName = symbolInfo.PrimitiveType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-                
+
                 sb.AppendLine($"            // Found VO: {typeName} acting on {primitiveName}");
                 sb.AppendLine($"            fixture.Customizations.Add(new VogenSpecimenBuilder<{typeName}, {primitiveName}>(v => {typeName}.From(v)));");
             }
@@ -58,7 +57,7 @@ public class VogenTestGenerator : IIncrementalGenerator
         });
     }
 
-    private class VoSymbolInfo
+    private sealed class VoSymbolInfo
     {
         public INamedTypeSymbol Type { get; }
         public INamedTypeSymbol PrimitiveType { get; }
@@ -70,7 +69,7 @@ public class VogenTestGenerator : IIncrementalGenerator
         }
     }
 
-    private class VoSymbolVisitor : SymbolVisitor
+    private sealed class VoSymbolVisitor : SymbolVisitor
     {
         private readonly List<VoSymbolInfo> _foundTypes;
         private readonly INamedTypeSymbol? _voAttribute;
@@ -95,9 +94,9 @@ public class VogenTestGenerator : IIncrementalGenerator
 
         public override void VisitNamedType(INamedTypeSymbol symbol)
         {
-            AttributeData? attr = symbol.GetAttributes().FirstOrDefault(a => 
+            AttributeData? attr = symbol.GetAttributes().FirstOrDefault(a =>
                 (a.AttributeClass != null && _voAttribute != null && SymbolEqualityComparer.Default.Equals(a.AttributeClass, _voAttribute)) ||
-                (a.AttributeClass != null && a.AttributeClass.IsGenericType && _voGenericAttribute != null && SymbolEqualityComparer.Default.Equals(a.AttributeClass.ConstructedFrom, _voGenericAttribute)));
+                (a.AttributeClass is { IsGenericType: true } && _voGenericAttribute != null && SymbolEqualityComparer.Default.Equals(a.AttributeClass.ConstructedFrom, _voGenericAttribute)));
 
             if (attr != null)
             {
@@ -111,7 +110,7 @@ public class VogenTestGenerator : IIncrementalGenerator
                 {
                     primitiveType = t;
                 }
-                
+
                 // Fallback to default int if needed
                 primitiveType ??= _compilation.GetSpecialType(SpecialType.System_Int32);
 
