@@ -1,3 +1,4 @@
+using System;
 using AutoFixture;
 using AutoFixture.Kernel;
 using FluentAssertions;
@@ -126,7 +127,7 @@ public class VogenSpecimenBuilderTests
         success.Should().BeTrue();
         // GreaterThan(10) offsets to 11 for inclusive bound
         min.Should().Be(11);
-        max.Should().Be(1000); // default max for int
+        max.Should().Be(int.MaxValue);
     }
 
     [Fact]
@@ -139,6 +140,85 @@ public class VogenSpecimenBuilderTests
         success.Should().BeFalse();
     }
 
+    [Fact]
+    public void Create_WithDateTimeRule_ProducesValueWithinBounds()
+    {
+        var minDate = new DateTime(2020, 1, 1);
+        var maxDate = new DateTime(2025, 12, 31);
+        var rule = VogenRule.GreaterThanOrEqual(minDate).And.LessThanOrEqual(maxDate);
+        var builder = new VogenSpecimenBuilder<FakeDateTimeVo, DateTime>(v => new FakeDateTimeVo(v), rule);
+        var context = new SpecimenContext(new Fixture());
+
+        for (int i = 0; i < 20; i++)
+        {
+            var result = builder.Create(typeof(FakeDateTimeVo), context);
+
+            result.Should().BeOfType<FakeDateTimeVo>();
+            var value = ((FakeDateTimeVo)result!).Value;
+            value.Should().BeOnOrAfter(minDate).And.BeOnOrBefore(maxDate);
+        }
+    }
+
+    [Fact]
+    public void Create_WithDateOnlyRule_ProducesValueWithinBounds()
+    {
+        var minDate = new DateOnly(2020, 1, 1);
+        var maxDate = new DateOnly(2025, 12, 31);
+        var rule = VogenRule.GreaterThanOrEqual(minDate).And.LessThanOrEqual(maxDate);
+        var builder = new VogenSpecimenBuilder<FakeDateOnlyVo, DateOnly>(v => new FakeDateOnlyVo(v), rule);
+        var context = new SpecimenContext(new Fixture());
+
+        for (int i = 0; i < 20; i++)
+        {
+            var result = builder.Create(typeof(FakeDateOnlyVo), context);
+
+            result.Should().BeOfType<FakeDateOnlyVo>();
+            var value = ((FakeDateOnlyVo)result!).Value;
+            value.Should().BeOnOrAfter(minDate).And.BeOnOrBefore(maxDate);
+        }
+    }
+
+    [Fact]
+    public void BoundsExtractor_ExtractsDateTimeBoundsWithDefaults()
+    {
+        var minDate = new DateTime(2020, 1, 1);
+        var rule = VogenRule.GreaterThanOrEqual(minDate);
+
+        var success = VogenRuleBoundsExtractor.TryExtractBounds(rule, out var min, out var max);
+
+        success.Should().BeTrue();
+        min.Should().Be(minDate);
+        max.Should().Be(DateTime.MaxValue);
+    }
+
+    [Fact]
+    public void StringRule_NotEmpty_ValidatesCorrectly()
+    {
+        var rule = StringRules.NotEmpty();
+
+        rule.Validate("hello").Should().Be(Validation.Ok);
+        rule.Validate("").Should().NotBe(Validation.Ok);
+    }
+
+    [Fact]
+    public void StringRule_MinAndMaxLength_ValidatesCorrectly()
+    {
+        var rule = StringRules.MinLength(3).And.MaxLength(10);
+
+        rule.Validate("abc").Should().Be(Validation.Ok);
+        rule.Validate("abcdefghij").Should().Be(Validation.Ok);
+        rule.Validate("ab").Should().NotBe(Validation.Ok);
+        rule.Validate("abcdefghijk").Should().NotBe(Validation.Ok);
+    }
+
+    [Fact]
+    public void GuidRule_NotEmpty_ValidatesCorrectly()
+    {
+        var rule = GuidRules.NotEmpty();
+
+        rule.Validate(Guid.NewGuid()).Should().Be(Validation.Ok);
+        rule.Validate(Guid.Empty).Should().NotBe(Validation.Ok);
+    }
     // Simple test doubles (not real Vogen VOs, but structural equivalents for testing the builder)
     private class FakeVo
     {
@@ -150,6 +230,18 @@ public class VogenSpecimenBuilderTests
     {
         public decimal Value { get; }
         public FakeDecimalVo(decimal value) => Value = value;
+    }
+
+    private class FakeDateTimeVo
+    {
+        public DateTime Value { get; }
+        public FakeDateTimeVo(DateTime value) => Value = value;
+    }
+
+    private class FakeDateOnlyVo
+    {
+        public DateOnly Value { get; }
+        public FakeDateOnlyVo(DateOnly value) => Value = value;
     }
 
     private class FakeOrder

@@ -1,3 +1,6 @@
+using System.Numerics;
+using System.Reflection;
+
 namespace Vogen.AutoFixture;
 
 /// <summary>
@@ -17,8 +20,8 @@ public static class VogenRuleBoundsExtractor
             return false;
         }
 
-        min ??= GetDefaultMin<T>();
-        max ??= GetDefaultMax<T>();
+        min ??= GetStaticPropertyValue<T>("MinValue");
+        max ??= GetStaticPropertyValue<T>("MaxValue");
 
         return min is not null && max is not null;
     }
@@ -32,8 +35,6 @@ public static class VogenRuleBoundsExtractor
             return;
         }
 
-        // Use runtime type inspection to avoid IComparable<T> constraint issues.
-        // The concrete rule types have a public Threshold property we can read.
         var ruleType = rule.GetType();
         if (!ruleType.IsGenericType) return;
 
@@ -45,7 +46,7 @@ public static class VogenRuleBoundsExtractor
 
         if (genDef == typeof(GreaterThanRule<>))
         {
-            // Strict: value must be > threshold, so offset by 1 for integer types
+            // Strict: for discrete integer types, offset by +1 to make inclusive
             min = OffsetUp(threshold);
         }
         else if (genDef == typeof(GreaterThanOrEqualRule<>))
@@ -54,7 +55,7 @@ public static class VogenRuleBoundsExtractor
         }
         else if (genDef == typeof(LessThanRule<>))
         {
-            // Strict: value must be < threshold, so offset by -1 for integer types
+            // Strict: for discrete integer types, offset by -1 to make inclusive
             max = OffsetDown(threshold);
         }
         else if (genDef == typeof(LessThanOrEqualRule<>))
@@ -64,8 +65,8 @@ public static class VogenRuleBoundsExtractor
     }
 
     /// <summary>
-    /// For integer types, add 1 to make a strict lower bound into an inclusive one.
-    /// For floating-point/decimal, just use the threshold (AutoFixture will produce values above it).
+    /// For discrete integer types, add 1 to make a strict lower bound into an inclusive one.
+    /// For continuous types (float, decimal, DateTime), strict vs inclusive is meaningless.
     /// </summary>
     private static object? OffsetUp(object? threshold) => threshold switch
     {
@@ -77,7 +78,7 @@ public static class VogenRuleBoundsExtractor
     };
 
     /// <summary>
-    /// For integer types, subtract 1 to make a strict upper bound into an inclusive one.
+    /// For discrete integer types, subtract 1 to make a strict upper bound into an inclusive one.
     /// </summary>
     private static object? OffsetDown(object? threshold) => threshold switch
     {
@@ -88,33 +89,16 @@ public static class VogenRuleBoundsExtractor
         _ => threshold,
     };
 
-    private static object? GetDefaultMin<T>()
+    /// <summary>
+    /// Gets a static MinValue/MaxValue from a type.
+    /// Checks properties first (DateTime, DateOnly, etc.), then fields (int, long, etc.).
+    /// </summary>
+    private static object? GetStaticPropertyValue<T>(string name)
     {
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.Public;
         var type = typeof(T);
 
-        if (type == typeof(int)) return 1;
-        if (type == typeof(long)) return 1L;
-        if (type == typeof(short)) return (short)1;
-        if (type == typeof(byte)) return (byte)1;
-        if (type == typeof(double)) return 1.0;
-        if (type == typeof(float)) return 1.0f;
-        if (type == typeof(decimal)) return 1.0m;
-
-        return null;
-    }
-
-    private static object? GetDefaultMax<T>()
-    {
-        var type = typeof(T);
-
-        if (type == typeof(int)) return 1000;
-        if (type == typeof(long)) return 1000L;
-        if (type == typeof(short)) return (short)1000;
-        if (type == typeof(byte)) return (byte)255;
-        if (type == typeof(double)) return 1000.0;
-        if (type == typeof(float)) return 1000.0f;
-        if (type == typeof(decimal)) return 1000.0m;
-
-        return null;
+        return type.GetProperty(name, flags)?.GetValue(null)
+            ?? type.GetField(name, flags)?.GetValue(null);
     }
 }

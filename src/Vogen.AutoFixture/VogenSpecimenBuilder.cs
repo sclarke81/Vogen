@@ -35,7 +35,6 @@ public class VogenSpecimenBuilder<TVo, TPrimitive> : ISpecimenBuilder
             return new NoSpecimen();
         }
 
-        // If we have a rule, try to resolve a constrained primitive value
         object? primitiveValue = _rule != null
             ? ResolveConstrainedPrimitive(context)
             : context.Resolve(typeof(TPrimitive));
@@ -57,13 +56,20 @@ public class VogenSpecimenBuilder<TVo, TPrimitive> : ISpecimenBuilder
 
     private object ResolveConstrainedPrimitive(ISpecimenContext context)
     {
-        // Try to extract numeric bounds from the rule for RangedNumberRequest
         if (VogenRuleBoundsExtractor.TryExtractBounds(_rule!, out var min, out var max))
         {
-            return context.Resolve(new RangedNumberRequest(typeof(TPrimitive), min!, max!));
+            // Try date/time types first — RangedNumberRequest only supports numeric types
+            var result = TryResolveDateTimeViaTicks(context, min!, max!);
+            if (result is not null)
+                return result;
+
+            // Use RangedNumberRequest for numeric types
+            var rangedResult = context.Resolve(new RangedNumberRequest(typeof(TPrimitive), min!, max!));
+            if (rangedResult is not NoSpecimen)
+                return rangedResult;
         }
 
-        // Fallback: generate a value and validate it via retry
+        // Fallback: generate values and validate via retry
         const int maxAttempts = 10;
         for (int i = 0; i < maxAttempts; i++)
         {
@@ -80,5 +86,34 @@ public class VogenSpecimenBuilder<TVo, TPrimitive> : ISpecimenBuilder
         }
 
         return new NoSpecimen();
+    }
+
+    private static object? TryResolveDateTimeViaTicks(ISpecimenContext context, object min, object max)
+    {
+        switch (min, max)
+        {
+            case (DateTime dtMin, DateTime dtMax):
+            {
+                var ticks = (long)context.Resolve(new RangedNumberRequest(typeof(long), dtMin.Ticks, dtMax.Ticks));
+                return new DateTime(ticks);
+            }
+            case (DateTimeOffset dtoMin, DateTimeOffset dtoMax):
+            {
+                var ticks = (long)context.Resolve(new RangedNumberRequest(typeof(long), dtoMin.Ticks, dtoMax.Ticks));
+                return new DateTimeOffset(ticks, TimeSpan.Zero);
+            }
+            case (DateOnly doMin, DateOnly doMax):
+            {
+                var dayNumber = (int)context.Resolve(new RangedNumberRequest(typeof(int), doMin.DayNumber, doMax.DayNumber));
+                return DateOnly.FromDayNumber(dayNumber);
+            }
+            case (TimeOnly toMin, TimeOnly toMax):
+            {
+                var ticks = (long)context.Resolve(new RangedNumberRequest(typeof(long), toMin.Ticks, toMax.Ticks));
+                return new TimeOnly(ticks);
+            }
+            default:
+                return null;
+        }
     }
 }

@@ -32,6 +32,22 @@ public static class VogenRuleExtensions
         public IVogenRule<T> GreaterThanOrEqual(T threshold) => connector.Matching(VogenRule.GreaterThanOrEqual(threshold));
         public IVogenRule<T> LessThanOrEqual(T threshold) => connector.Matching(VogenRule.LessThanOrEqual(threshold));
     }
+
+    extension(VogenRuleAndConnector<string> connector)
+    {
+        public IVogenRule<string> NotEmpty() => connector.Matching(StringRules.NotEmpty());
+        public IVogenRule<string> MinLength(int length) => connector.Matching(StringRules.MinLength(length));
+        public IVogenRule<string> MaxLength(int length) => connector.Matching(StringRules.MaxLength(length));
+        public IVogenRule<string> Matches(string pattern) => connector.Matching(StringRules.Matches(pattern));
+    }
+
+    extension(VogenRuleOrConnector<string> connector)
+    {
+        public IVogenRule<string> NotEmpty() => connector.Matching(StringRules.NotEmpty());
+        public IVogenRule<string> MinLength(int length) => connector.Matching(StringRules.MinLength(length));
+        public IVogenRule<string> MaxLength(int length) => connector.Matching(StringRules.MaxLength(length));
+        public IVogenRule<string> Matches(string pattern) => connector.Matching(StringRules.Matches(pattern));
+    }
 }
 
 public readonly struct VogenRuleAndConnector<T>
