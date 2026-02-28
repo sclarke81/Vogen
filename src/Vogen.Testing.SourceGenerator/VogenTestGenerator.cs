@@ -45,8 +45,16 @@ public class VogenTestGenerator : IIncrementalGenerator
                 var typeName = symbolInfo.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
                 var primitiveName = symbolInfo.PrimitiveType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-                sb.AppendLine($"            // Found VO: {typeName} acting on {primitiveName}");
-                sb.AppendLine($"            fixture.Customizations.Add(new VogenSpecimenBuilder<{typeName}, {primitiveName}>(v => {typeName}.From(v)));");
+                if (symbolInfo.HasRuleField)
+                {
+                    sb.AppendLine($"            // Found VO with rule: {typeName} acting on {primitiveName}");
+                    sb.AppendLine($"            fixture.Customizations.Add(new VogenSpecimenBuilder<{typeName}, {primitiveName}>(v => {typeName}.From(v), {typeName}.Rule));");
+                }
+                else
+                {
+                    sb.AppendLine($"            // Found VO: {typeName} acting on {primitiveName}");
+                    sb.AppendLine($"            fixture.Customizations.Add(new VogenSpecimenBuilder<{typeName}, {primitiveName}>(v => {typeName}.From(v)));");
+                }
             }
 
             sb.AppendLine("        }");
@@ -61,11 +69,13 @@ public class VogenTestGenerator : IIncrementalGenerator
     {
         public INamedTypeSymbol Type { get; }
         public INamedTypeSymbol PrimitiveType { get; }
+        public bool HasRuleField { get; }
 
-        public VoSymbolInfo(INamedTypeSymbol type, INamedTypeSymbol primitiveType)
+        public VoSymbolInfo(INamedTypeSymbol type, INamedTypeSymbol primitiveType, bool hasRuleField)
         {
             Type = type;
             PrimitiveType = primitiveType;
+            HasRuleField = hasRuleField;
         }
     }
 
@@ -114,13 +124,45 @@ public class VogenTestGenerator : IIncrementalGenerator
                 // Fallback to default int if needed
                 primitiveType ??= _compilation.GetSpecialType(SpecialType.System_Int32);
 
-                _foundTypes.Add(new VoSymbolInfo(symbol, primitiveType));
+                bool hasRuleField = HasVogenRuleField(symbol, primitiveType);
+                _foundTypes.Add(new VoSymbolInfo(symbol, primitiveType, hasRuleField));
             }
 
             foreach (var nestedType in symbol.GetTypeMembers())
             {
                 nestedType.Accept(this);
             }
+        }
+
+        private static bool HasVogenRuleField(INamedTypeSymbol voSymbol, INamedTypeSymbol underlyingType)
+        {
+            foreach (var member in voSymbol.GetMembers())
+            {
+                if (member is not IFieldSymbol { IsStatic: true, IsReadOnly: true, Name: "Rule" } field)
+                    continue;
+
+                if (field.Type is not INamedTypeSymbol fieldType)
+                    continue;
+
+                if (IsVogenRuleType(fieldType, underlyingType))
+                    return true;
+
+                foreach (var iface in fieldType.AllInterfaces)
+                {
+                    if (IsVogenRuleType(iface, underlyingType))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsVogenRuleType(INamedTypeSymbol type, INamedTypeSymbol underlyingType)
+        {
+            return type is { IsGenericType: true, MetadataName: "IVogenRule`1" }
+                && type.ContainingNamespace?.ToDisplayString() == "Vogen"
+                && type.TypeArguments.Length == 1
+                && SymbolEqualityComparer.Default.Equals(type.TypeArguments[0], underlyingType);
         }
     }
 }

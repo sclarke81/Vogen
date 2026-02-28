@@ -11,26 +11,35 @@ namespace Vogen.AutoFixture;
 public class VogenSpecimenBuilder<TVo, TPrimitive> : ISpecimenBuilder
 {
     private readonly Func<TPrimitive, TVo> _factoryMethod;
+    private readonly IVogenRule<TPrimitive>? _rule;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="VogenSpecimenBuilder{TVo, TPrimitive}"/> class.
     /// </summary>
     /// <param name="factoryMethod">A delegate to the Value Object's factory method (usually From).</param>
-    public VogenSpecimenBuilder(Func<TPrimitive, TVo> factoryMethod) => _factoryMethod = factoryMethod ?? throw new ArgumentNullException(nameof(factoryMethod));
+    /// <param name="rule">An optional validation rule used to constrain generated values.</param>
+    public VogenSpecimenBuilder(Func<TPrimitive, TVo> factoryMethod, IVogenRule<TPrimitive>? rule = null)
+    {
+        _factoryMethod = factoryMethod ?? throw new ArgumentNullException(nameof(factoryMethod));
+        _rule = rule;
+    }
 
     /// <inheritdoc />
     public object? Create(object request, ISpecimenContext context)
     {
         if (context == null) throw new ArgumentNullException(nameof(context));
 
-        // Let AutoFixture create the primitive value based on its current context and rules
         var type = request as Type;
         if (type == null || type != typeof(TVo))
         {
             return new NoSpecimen();
         }
 
-        var primitiveValue = context.Resolve(typeof(TPrimitive));
+        // If we have a rule, try to resolve a constrained primitive value
+        object? primitiveValue = _rule != null
+            ? ResolveConstrainedPrimitive(context)
+            : context.Resolve(typeof(TPrimitive));
+
         if (primitiveValue is NoSpecimen)
         {
             return new NoSpecimen();
@@ -38,15 +47,38 @@ public class VogenSpecimenBuilder<TVo, TPrimitive> : ISpecimenBuilder
 
         try
         {
-            // Try to create the VO. If validation fails, AutoFixture will naturally catch the exception
-            // if we are using rules, or we can handle it. For Phase 1, we just return the result of From().
-            return _factoryMethod((TPrimitive)primitiveValue);
+            return _factoryMethod((TPrimitive)primitiveValue!);
         }
         catch (ValueObjectValidationException)
         {
-            // If it fails validation, AutoFixture allows returning NoSpecimen to try another route,
-            // but realistically we should be feeding it constrained requests (Phase 2).
             return new NoSpecimen();
         }
+    }
+
+    private object ResolveConstrainedPrimitive(ISpecimenContext context)
+    {
+        // Try to extract numeric bounds from the rule for RangedNumberRequest
+        if (VogenRuleBoundsExtractor.TryExtractBounds<TPrimitive>(_rule!, out var min, out var max))
+        {
+            return context.Resolve(new RangedNumberRequest(typeof(TPrimitive), min!, max!));
+        }
+
+        // Fallback: generate a value and validate it via retry
+        const int maxAttempts = 10;
+        for (int i = 0; i < maxAttempts; i++)
+        {
+            var primitiveValue = context.Resolve(typeof(TPrimitive));
+            if (primitiveValue is NoSpecimen)
+            {
+                return primitiveValue;
+            }
+
+            if (_rule!.Validate((TPrimitive)primitiveValue) == Validation.Ok)
+            {
+                return primitiveValue;
+            }
+        }
+
+        return new NoSpecimen();
     }
 }
